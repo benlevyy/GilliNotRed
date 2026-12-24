@@ -4,12 +4,13 @@ import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const SITE = 'gillinotred';
 const PROJECT = 'gillinotred';
 const API = 'https://firebasehosting.googleapis.com/v1beta1';
-const DIST = new URL('../dist/', import.meta.url).pathname;
+const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 
 const token = execSync('gcloud auth print-access-token', { encoding: 'utf8' }).trim();
 const headers = { Authorization: `Bearer ${token}`, 'x-goog-user-project': PROJECT, 'Content-Type': 'application/json' };
