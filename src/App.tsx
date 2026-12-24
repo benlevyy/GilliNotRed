@@ -18,7 +18,7 @@ export default function App() {
   const [scanning, setScanning] = useState(false);
 
   if (status === 'loading') return <div className="splash" aria-label="Loading" />;
-  if (status === 'signed-out' || status === 'denied') return <SignInPage />;
+  if (status === 'signed-out' || status === 'unverified' || status === 'denied') return <SignInPage />;
   if (status === 'error')
     return (
       <main className="signin">

@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  GoogleAuthProvider,
-  getRedirectResult,
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
-  signInWithPopup,
-  signInWithRedirect,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signOut as fbSignOut,
   type User,
 } from 'firebase/auth';
@@ -14,9 +14,19 @@ import * as store from './store';
 import { evaluate } from '../lib/allergens';
 import type { Allergen, Category, Product, Verdict } from '../types';
 
-export type Status = 'loading' | 'signed-out' | 'ready' | 'denied' | 'error';
+export type Status = 'loading' | 'signed-out' | 'unverified' | 'ready' | 'denied' | 'error';
 
-export interface StoreValue {
+export interface AuthActions {
+  signIn: (email: string, password: string) => Promise<void>;
+  createAccount: (email: string, password: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  resendVerification: () => Promise<void>;
+  /** Re-checks the account after the person taps the link in the verification email. */
+  checkVerified: () => Promise<boolean>;
+  signOut: () => Promise<void>;
+}
+
+export interface StoreValue extends AuthActions {
   status: Status;
   error: string | null;
   user: User | null;
@@ -25,8 +35,6 @@ export interface StoreValue {
   allergens: Allergen[];
   verdictOf: (p: Product) => Verdict;
   categoryName: (id: string) => string;
-  signIn: () => Promise<void>;
-  signOut: () => Promise<void>;
   saveProduct: (p: Product) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
   saveCategories: (c: Category[]) => Promise<void>;
@@ -36,26 +44,46 @@ export interface StoreValue {
 
 export const Ctx = createContext<StoreValue | null>(null);
 
-const isStandalone = () =>
-  window.matchMedia('(display-mode: standalone)').matches ||
-  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+/** Turns Firebase Auth error codes into sentences that say what to do. */
+export function authMessage(e: unknown): string {
+  const code = (e as { code?: string }).code ?? '';
+  switch (code) {
+    case 'auth/invalid-email':
+      return 'That email address isn’t valid.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'The email or password is wrong. Check both, or reset your password.';
+    case 'auth/email-already-in-use':
+      return 'There’s already an account with this email. Sign in instead.';
+    case 'auth/weak-password':
+      return 'Use a password of at least 6 characters.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Wait a few minutes, then try again.';
+    case 'auth/network-request-failed':
+      return 'No internet connection. Connect and try again.';
+    default:
+      return (e as Error).message ?? 'Something went wrong.';
+  }
+}
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  // Bumped after the email is verified so Firestore resubscribes with a fresh token.
+  const [verifiedAt, setVerifiedAt] = useState(0);
   const [products, setProducts] = useState<Product[] | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [allergens, setAllergens] = useState<Allergen[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
 
-  useEffect(() => {
-    getRedirectResult(auth).catch((e) => setError(e.message));
-    return onAuthStateChanged(auth, setUser);
-  }, []);
+  useEffect(() => onAuthStateChanged(auth, setUser), []);
 
+  const verified = !!user?.emailVerified;
   useEffect(() => {
-    if (!user) return;
+    if (!user || !verified) return;
     setDenied(false);
+    setError(null);
     const onError = (e: FirestoreError) => {
       if (e.code === 'permission-denied') setDenied(true);
       else setError(e.message);
@@ -69,7 +97,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       unsubs.forEach((u) => u());
       setProducts(null);
     };
-  }, [user]);
+  }, [user, verified, verifiedAt]);
 
   const verdicts = useMemo(() => {
     const m = new Map<string, Verdict>();
@@ -77,45 +105,50 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return m;
   }, [products, allergens]);
 
-  const verdictOf = useCallback(
-    (p: Product) => verdicts.get(p.id) ?? evaluate(p, allergens),
-    [verdicts, allergens],
-  );
+  const verdictOf = useCallback((p: Product) => verdicts.get(p.id) ?? evaluate(p, allergens), [verdicts, allergens]);
 
   const categoryName = useCallback(
     (id: string) => categories.find((c) => c.id === id)?.name ?? 'No category',
     [categories],
   );
 
-  const signIn = useCallback(async () => {
-    setError(null);
-    const provider = new GoogleAuthProvider();
-    try {
-      // Popups don't come back to an iPhone home-screen app, so use a full-page redirect there.
-      if (isStandalone()) await signInWithRedirect(auth, provider);
-      else await signInWithPopup(auth, provider);
-    } catch (e) {
-      const code = (e as { code?: string }).code;
-      if (code === 'auth/popup-blocked') await signInWithRedirect(auth, provider);
-      else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request')
-        setError((e as Error).message);
-    }
-  }, []);
+  const auth_: AuthActions = {
+    signIn: async (email, password) => {
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+    },
+    createAccount: async (email, password) => {
+      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      await sendEmailVerification(cred.user, { url: location.origin });
+    },
+    resetPassword: (email) => sendPasswordResetEmail(auth, email.trim()),
+    resendVerification: async () => {
+      if (auth.currentUser) await sendEmailVerification(auth.currentUser, { url: location.origin });
+    },
+    checkVerified: async () => {
+      const u = auth.currentUser;
+      if (!u) return false;
+      await u.reload();
+      if (!u.emailVerified) return false;
+      await u.getIdToken(true); // the rules read email_verified from the token
+      setUser(u);
+      setVerifiedAt(Date.now());
+      return true;
+    },
+    signOut: () => fbSignOut(auth),
+  };
 
   const uid = user?.uid;
+  let status: Status;
+  if (user === undefined) status = 'loading';
+  else if (user === null) status = 'signed-out';
+  else if (!user.emailVerified) status = 'unverified';
+  else if (denied) status = 'denied';
+  else if (products === null) status = error ? 'error' : 'loading';
+  else status = 'ready';
+
   const value: StoreValue = {
-    status:
-      user === undefined
-        ? 'loading'
-        : user === null
-          ? 'signed-out'
-          : denied
-            ? 'denied'
-            : products === null
-              ? error
-                ? 'error'
-                : 'loading'
-              : 'ready',
+    ...auth_,
+    status,
     error,
     user: user ?? null,
     products: products ?? [],
@@ -123,8 +156,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     allergens,
     verdictOf,
     categoryName,
-    signIn,
-    signOut: () => fbSignOut(auth),
     saveProduct: store.saveProduct,
     deleteProduct: store.deleteProduct,
     saveCategories: store.saveCategories,

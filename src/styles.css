@@ -258,7 +258,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .scan-hint { font-size: 15px; color: rgb(255 255 255 / 0.8); min-height: 1.4em; }
 
 /* Sign in and loading */
-.signin { min-height: 100dvh; max-width: 420px; margin: 0 auto; padding: calc(var(--top) + 18vh) 24px 40px; display: flex; flex-direction: column; gap: 14px; }
+.signin { min-height: 100dvh; max-width: 420px; margin: 0 auto; padding: calc(var(--top) + 10vh) 24px 40px; display: flex; flex-direction: column; gap: 14px; }
 .signin h1 { font-family: var(--display); font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
 .signin > p { color: var(--muted); font-size: 17px; margin-bottom: 14px; }
 .signin-mark { width: 56px; height: 56px; border-radius: 50%; border: 8px solid var(--react); position: relative; }
@@ -269,3 +269,8 @@ ul { margin: 0; padding: 0; list-style: none; }
   * { transition: none !important; animation: none !important; }
   .btn:active, .camera-btn:active { transform: none; }
 }
+
+.form-note { color: var(--safe); font-size: 15px; }
+.signin-links { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.signin-switch { align-self: center; color: var(--muted); font-weight: 500; }
+.signin p strong { color: var(--ink); font-weight: 600; }

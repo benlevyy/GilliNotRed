@@ -18,7 +18,7 @@ An iPhone-first web app for living with a contact allergy. List the chemicals yo
 | `catalog/settings` | `categories[]` |
 | `users/{uid}` | `allergens[]` (private to each person) |
 
-Access requires Google sign-in with an email listed in `firestore.rules`. Firestore keeps a copy on the device, so the app opens offline.
+Sign-in is email and password (Firebase Auth). New accounts get a verification email, and the rules only allow verified emails listed in `firestore.rules`. Firestore keeps a copy on the device, so the app opens offline.
 
 ## Run
 
