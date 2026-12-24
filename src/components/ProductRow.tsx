@@ -1,4 +1,5 @@
 import type { Product, Verdict } from '../types';
+import { pretty } from '../lib/pretty';
 
 interface Props {
   product: Product;
@@ -11,8 +12,11 @@ export function verdictLabel(v: Verdict): string {
   switch (v.status) {
     case 'safe':
       return 'Safe';
-    case 'unsafe':
-      return v.matches.length === 1 ? v.matches[0].allergen.name : `${v.matches.length} allergens`;
+    case 'unsafe': {
+      // Name the bad ingredient as it appears on the label.
+      const bad = v.matches.flatMap((m) => m.ingredients);
+      return bad.length === 1 ? pretty(bad[0]) : `${pretty(bad[0])} +${bad.length - 1}`;
+    }
     case 'unknown':
       return 'No ingredients';
     case 'unchecked':

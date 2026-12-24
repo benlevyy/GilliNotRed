@@ -2,23 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import type { IScannerControls } from '@zxing/browser';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { BarcodeFormat, DecodeHintType } from '@zxing/library';
-import type { Product } from '../types';
-import { matchPhotoText } from '../lib/search';
 import { CameraIcon, CloseIcon } from './Icons';
 
 interface Props {
-  products: Product[];
   onBarcode: (code: string) => void;
-  onPick: (id: string) => void;
+  /** A photo with no readable barcode; the app identifies the product online. */
+  onPhoto: (file: File) => void;
   onClose: () => void;
 }
 
-type State =
-  | { kind: 'starting' }
-  | { kind: 'scanning' }
-  | { kind: 'no-live'; reason: string }
-  | { kind: 'reading'; step: string }
-  | { kind: 'results'; matches: Product[]; text: string };
+type State = { kind: 'starting' } | { kind: 'scanning' } | { kind: 'no-live'; reason: string } | { kind: 'reading' };
 
 function makeReader() {
   const hints = new Map();
@@ -32,7 +25,7 @@ function makeReader() {
   return new BrowserMultiFormatReader(hints);
 }
 
-export function ScanSheet({ products, onBarcode, onPick, onClose }: Props) {
+export function ScanSheet({ onBarcode, onPhoto, onClose }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
@@ -73,26 +66,15 @@ export function ScanSheet({ products, onBarcode, onPick, onClose }: Props) {
     };
   }, []);
 
-  async function onPhoto(file: File) {
+  async function handlePhoto(file: File) {
     stopLive();
+    setState({ kind: 'reading' });
     const url = URL.createObjectURL(file);
     try {
-      setState({ kind: 'reading', step: 'Looking for a barcode' });
-      try {
-        const result = await makeReader().decodeFromImageUrl(url);
-        onBarcode(result.getText());
-        return;
-      } catch {
-        /* no barcode in the photo, so read the label text */
-      }
-      setState({ kind: 'reading', step: 'Reading the label' });
-      const { createWorker } = await import('tesseract.js');
-      const worker = await createWorker('eng');
-      const { data } = await worker.recognize(file);
-      await worker.terminate();
-      setState({ kind: 'results', matches: matchPhotoText(data.text, products), text: data.text.trim() });
-    } catch (e) {
-      setState({ kind: 'results', matches: [], text: `Couldn't read the photo: ${(e as Error).message}` });
+      const result = await makeReader().decodeFromImageUrl(url);
+      onBarcode(result.getText());
+    } catch {
+      onPhoto(file); // no barcode in the photo
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -112,32 +94,7 @@ export function ScanSheet({ products, onBarcode, onPick, onClose }: Props) {
         <video ref={videoRef} className={live ? 'scan-video' : 'scan-video hidden'} playsInline muted />
         {live && <div className="scan-frame" aria-hidden="true" />}
         {state.kind === 'no-live' && <p className="scan-msg">{state.reason}</p>}
-        {state.kind === 'reading' && <p className="scan-msg">{state.step}…</p>}
-        {state.kind === 'results' && (
-          <div className="scan-results">
-            {state.matches.length > 0 ? (
-              <>
-                <h2>Is it one of these?</h2>
-                <ul>
-                  {state.matches.map((p) => (
-                    <li key={p.id}>
-                      <button type="button" onClick={() => onPick(p.id)}>
-                        <span className="row-brand">{p.brand}</span>
-                        <span className="row-name">{p.name}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <>
-                <h2>No match in your products</h2>
-                <p>Try a photo of the barcode, or search by the product name.</p>
-                {state.text && <p className="scan-ocr">Read from the photo: “{state.text.slice(0, 160)}”</p>}
-              </>
-            )}
-          </div>
-        )}
+        {state.kind === 'reading' && <p className="scan-msg">Looking for a barcode…</p>}
       </div>
 
       <div className="scan-bottom">
@@ -145,6 +102,7 @@ export function ScanSheet({ products, onBarcode, onPick, onClose }: Props) {
         <button type="button" className="btn btn-light" onClick={() => fileRef.current?.click()}>
           <CameraIcon /> Take a photo of the product
         </button>
+        <p className="scan-sub">No barcode? A photo of the front or the ingredient list works too.</p>
         <input
           ref={fileRef}
           type="file"
@@ -154,7 +112,7 @@ export function ScanSheet({ products, onBarcode, onPick, onClose }: Props) {
           onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = '';
-            if (f) void onPhoto(f);
+            if (f) void handlePhoto(f);
           }}
         />
       </div>

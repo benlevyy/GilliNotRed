@@ -9,15 +9,15 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "deploy": "npm run build && node scripts/deploy-hosting.mjs"
+    "deploy": "npm run build && node scripts/deploy-hosting.mjs",
+    "deploy:functions": "cd functions && gcloud functions deploy lookup --gen2 --runtime=nodejs22 --region=us-central1 --source=. --entry-point=lookup --trigger-http --allow-unauthenticated --timeout=120s --memory=512Mi --max-instances=3 --env-vars-file=env.yaml --project=gillinotred"
   },
   "dependencies": {
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
     "firebase": "^13.5.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "tesseract.js": "^7.0.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

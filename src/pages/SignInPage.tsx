@@ -5,10 +5,10 @@ type Mode = 'sign-in' | 'create';
 
 function Brand() {
   return (
-    <>
+    <div className="signin-hero">
       <div className="signin-mark" aria-hidden="true" />
       <h1>GilliNotRed</h1>
-    </>
+    </div>
   );
 }
 
@@ -32,6 +32,7 @@ function VerifyEmail() {
   return (
     <main className="signin">
       <Brand />
+      <div className="signin-body">
       <p>
         We sent a link to <strong>{user?.email}</strong>. Tap it to confirm the address, then come back here.
       </p>
@@ -53,6 +54,7 @@ function VerifyEmail() {
       <button type="button" className="text-btn signin-switch" onClick={() => signOut()}>
         Use a different email
       </button>
+      </div>
     </main>
   );
 }
@@ -72,11 +74,13 @@ export function SignInPage() {
     return (
       <main className="signin">
         <Brand />
+      <div className="signin-body">
         <p className="form-error" role="alert">
           {user?.email} doesn’t have access to this product database.
         </p>
         <button type="button" className="btn btn-block" onClick={() => signOut()}>Use another account</button>
-      </main>
+        </div>
+    </main>
     );
   }
 
@@ -109,6 +113,7 @@ export function SignInPage() {
   return (
     <main className="signin">
       <Brand />
+      <div className="signin-body">
       <p>Check products against the chemicals you react to, and find ones that are safe.</p>
       <form className="form" onSubmit={onSubmit}>
         <label className="field">
@@ -143,6 +148,7 @@ export function SignInPage() {
           <button type="button" className="text-btn" onClick={() => { setMode('sign-in'); setError(null); }}>Sign in</button>
         </div>
       )}
+      </div>
     </main>
   );
 }

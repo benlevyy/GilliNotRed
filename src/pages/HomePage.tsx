@@ -1,54 +1,71 @@
 import { useMemo } from 'react';
 import { useStore } from '../data/StoreContext';
 import { searchProducts } from '../lib/search';
+import { sortLabels, sortProducts, type SortOrder } from '../lib/sort';
 import { go } from '../lib/router';
 import { ProductRow } from '../components/ProductRow';
 import { SearchBar } from '../components/SearchBar';
-
-export type Filter = 'all' | 'safe' | 'unsafe';
+import { GearIcon, GlobeIcon } from '../components/Icons';
 
 export interface HomeState {
   query: string;
   category: string;
-  filter: Filter;
+  sort: SortOrder;
 }
 
 interface Props {
   state: HomeState;
   setState: (s: HomeState) => void;
   onCamera: () => void;
+  onSearchOnline: (query: string) => void;
 }
 
-export function HomePage({ state, setState, onCamera }: Props) {
+export function HomePage({ state, setState, onCamera, onSearchOnline }: Props) {
   const { products, categories, allergens, verdictOf } = useStore();
-  const { query, category, filter } = state;
+  const { query, category, sort } = state;
+  const q = query.trim();
 
   const results = useMemo(() => {
-    let list = searchProducts(query, products, categories);
+    let list = searchProducts(q, products, categories);
     if (category !== 'all') list = list.filter((p) => p.categoryId === category);
-    if (filter !== 'all') list = list.filter((p) => verdictOf(p).status === filter);
-    if (!query) list = [...list].sort((a, b) => a.name.localeCompare(b.name));
-    return list;
-  }, [query, category, filter, products, categories, verdictOf]);
+    return sortProducts(list, sort, verdictOf);
+  }, [q, category, sort, products, categories, verdictOf]);
+
+  const searchOnline = q.length >= 2 && (
+    <button type="button" className="online-row" onClick={() => onSearchOnline(q)}>
+      <GlobeIcon />
+      <span>
+        <strong>Search online for “{q}”</strong>
+        <span>Finds the product and its ingredients with Google AI</span>
+      </span>
+    </button>
+  );
 
   return (
     <>
-      <header className="top">
-        <SearchBar value={query} onChange={(q) => setState({ ...state, query: q })} onCamera={onCamera} />
-        <div className="chips" role="group" aria-label="Category">
-          {[{ id: 'all', name: 'All' }, ...categories].map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={category === c.id ? 'chip on' : 'chip'}
-              aria-pressed={category === c.id}
-              onClick={() => setState({ ...state, category: c.id })}
-            >
-              {c.name}
-            </button>
-          ))}
+      <header className="masthead">
+        <div className="masthead-row">
+          <span className="wordmark">GilliNotRed</span>
+          <button type="button" className="icon-btn on-brand" onClick={() => go('/settings')} aria-label="Settings">
+            <GearIcon />
+          </button>
         </div>
+        <SearchBar value={query} onChange={(v) => setState({ ...state, query: v })} onCamera={onCamera} />
       </header>
+
+      <div className="chips" role="group" aria-label="Category">
+        {[{ id: 'all', name: 'All' }, ...categories].map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className={category === c.id ? 'chip on' : 'chip'}
+            aria-pressed={category === c.id}
+            onClick={() => setState({ ...state, category: c.id })}
+          >
+            {c.name}
+          </button>
+        ))}
+      </div>
 
       <main className="page">
         {allergens.length === 0 && (
@@ -58,43 +75,55 @@ export function HomePage({ state, setState, onCamera }: Props) {
           </button>
         )}
 
-        <div className="list-head">
-          <p className="count">
-            {results.length} {results.length === 1 ? 'product' : 'products'}
-          </p>
-          <div className="segmented" role="group" aria-label="Show">
-            {(['all', 'safe', 'unsafe'] as const).map((f) => (
-              <button key={f} type="button" className={filter === f ? 'on' : ''} aria-pressed={filter === f} onClick={() => setState({ ...state, filter: f })}>
-                {f === 'all' ? 'All' : f === 'safe' ? 'Safe' : 'Not safe'}
-              </button>
-            ))}
+        {products.length > 0 && (
+          <div className="list-head">
+            <p className="count">
+              {results.length} {results.length === 1 ? 'product' : 'products'}
+            </p>
+            <label className="sort">
+              <span className="sr-only">Sort by</span>
+              <select value={sort} onChange={(e) => setState({ ...state, sort: e.target.value as SortOrder })}>
+                {(Object.keys(sortLabels) as SortOrder[]).map((k) => (
+                  <option key={k} value={k}>
+                    {sortLabels[k]}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-        </div>
+        )}
 
         {products.length === 0 ? (
           <div className="empty">
-            <h2>No products yet</h2>
-            <p>Add a product by scanning its barcode, or load the sample products from Settings to try things out.</p>
+            <h2>Scan your first product</h2>
+            <p>Tap the camera to scan a barcode or take a photo. The product and its ingredients are found online and checked against your allergens.</p>
             <div className="empty-actions">
-              <button type="button" className="btn" onClick={() => go('/new')}>Add a product</button>
-              <button type="button" className="btn btn-quiet" onClick={() => go('/settings')}>Open Settings</button>
+              <button type="button" className="btn" onClick={onCamera}>Scan a product</button>
             </div>
+            {searchOnline}
           </div>
         ) : results.length === 0 ? (
-          <div className="empty">
-            <h2>Nothing matches{query ? ` “${query}”` : ''}</h2>
-            <p>Try another word, a different category, or add this product yourself.</p>
-            <div className="empty-actions">
-              <button type="button" className="btn" onClick={() => go('/new')}>Add a product</button>
+          <>
+            <div className="empty compact">
+              <h2>Nothing saved matches{q ? ` “${q}”` : ''}</h2>
+              {!q && <p>Try another category.</p>}
             </div>
-          </div>
+            {searchOnline}
+          </>
         ) : (
-          <ul className="rows">
-            {results.map((p) => (
-              <ProductRow key={p.id} product={p} verdict={verdictOf(p)} note={p.kind} onOpen={() => go(`/product/${p.id}`)} />
-            ))}
-          </ul>
+          <>
+            <ul className="rows">
+              {results.map((p) => (
+                <ProductRow key={p.id} product={p} verdict={verdictOf(p)} note={p.kind} onOpen={() => go(`/product/${p.id}`)} />
+              ))}
+            </ul>
+            {searchOnline}
+          </>
         )}
+
+        <p className="add-yourself">
+          <button type="button" className="link" onClick={() => go('/new')}>Add a product yourself</button>
+        </p>
       </main>
     </>
   );

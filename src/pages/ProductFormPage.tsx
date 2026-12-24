@@ -73,8 +73,8 @@ export function ProductFormPage({ id, barcode }: Props) {
 
   return (
     <>
-      <header className="top bar">
-        <button type="button" className="text-btn" onClick={() => back()}>
+      <header className="bar">
+        <button type="button" className="text-btn on-brand" onClick={() => back()}>
           <BackIcon /> Cancel
         </button>
         <span className="bar-title">{existing ? 'Edit product' : 'New product'}</span>
@@ -85,7 +85,7 @@ export function ProductFormPage({ id, barcode }: Props) {
         {barcode && !existing && (
           <p className="notice static">
             <strong>Barcode {barcode} isn't in your products yet</strong>
-            <span>Add it now. Copy the ingredients from the back of the package.</span>
+            <span>It couldn’t be found online. Type in the details from the package.</span>
           </p>
         )}
 

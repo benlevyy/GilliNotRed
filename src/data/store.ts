@@ -56,7 +56,9 @@ export async function importCatalog(products: Product[], categories: Category[])
 
 function toDoc(p: Product) {
   const { id: _id, ...rest } = p;
-  return { ...rest, updatedAt: Date.now() };
+  // Firestore rejects undefined values.
+  const clean = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
+  return { ...clean, updatedAt: Date.now() };
 }
 
 function fromDoc(id: string, d: Record<string, unknown>): Product {
@@ -69,6 +71,11 @@ function fromDoc(id: string, d: Record<string, unknown>): Product {
     barcode: String(d.barcode ?? ''),
     ingredients: Array.isArray(d.ingredients) ? d.ingredients.map(String) : [],
     tags: Array.isArray(d.tags) ? d.tags.map(String) : [],
+    source: typeof d.source === 'string' ? d.source : undefined,
+    sourceUrl: typeof d.sourceUrl === 'string' ? d.sourceUrl : undefined,
+    confidence: d.confidence === 'high' || d.confidence === 'medium' || d.confidence === 'low' ? d.confidence : undefined,
+    imageUrl: typeof d.imageUrl === 'string' ? d.imageUrl : undefined,
+    altSearchedAt: typeof d.altSearchedAt === 'number' ? d.altSearchedAt : undefined,
     updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : undefined,
   };
 }

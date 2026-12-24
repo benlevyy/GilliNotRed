@@ -3,8 +3,8 @@
   "short_name": "GilliNotRed",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F3F5F2",
-  "theme_color": "#F3F5F2",
+  "background_color": "#1E3B2C",
+  "theme_color": "#1E3B2C",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }

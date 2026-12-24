@@ -5,7 +5,8 @@ export type Route =
   | { name: 'product'; id: string }
   | { name: 'edit'; id: string }
   | { name: 'new'; barcode?: string }
-  | { name: 'settings' };
+  | { name: 'settings' }
+  | { name: 'lookup' };
 
 function parse(hash: string): Route {
   const [path, qs] = hash.replace(/^#\/?/, '').split('?');
@@ -16,6 +17,7 @@ function parse(hash: string): Route {
   }
   if (parts[0] === 'new') return { name: 'new', barcode: params.get('barcode') ?? undefined };
   if (parts[0] === 'settings') return { name: 'settings' };
+  if (parts[0] === 'lookup') return { name: 'lookup' };
   return { name: 'home' };
 }
 
@@ -39,4 +41,9 @@ export function go(path: string) {
 export function back(fallback = '/') {
   if (history.length > 1) history.back();
   else go(fallback);
+}
+
+/** Navigate without leaving the current page in history (e.g. lookup page -> product page). */
+export function replace(path: string) {
+  location.replace(`#${path}`);
 }

@@ -4,6 +4,8 @@ import { commonAllergens, sampleCategories, sampleProducts } from '../data/sampl
 import { newId } from '../lib/id';
 import { norm, splitList } from '../lib/text';
 import type { Allergen, Category } from '../types';
+import { back } from '../lib/router';
+import { BackIcon } from '../components/Icons';
 
 function report(e: Error) {
   alert(`Couldn't save to the cloud: ${e.message}`);
@@ -199,11 +201,11 @@ function DataSection() {
     <section className="section">
       <h2>Data</h2>
       <p className="muted">
-        Products and categories are stored in Firestore, so they're the same on every device you sign in on. {products.length} products in the database.
+        Products are found online when you scan or search, and saved in Firestore so they’re the same on every device. {products.length} products saved.
       </p>
       {missing.length > 0 && (
         <button type="button" className="btn btn-quiet" onClick={loadSamples} disabled={busy}>
-          {busy ? 'Loading…' : `Load ${missing.length} sample products`}
+          {busy ? 'Loading…' : `Load ${missing.length} sample products (made-up brands)`}
         </button>
       )}
       {user && (
@@ -219,8 +221,12 @@ function DataSection() {
 export function SettingsPage() {
   return (
     <>
-      <header className="top bar">
-        <span className="bar-title big">Settings</span>
+      <header className="bar">
+        <button type="button" className="text-btn on-brand" onClick={() => back()}>
+          <BackIcon /> Back
+        </button>
+        <span className="bar-title">Settings</span>
+        <span className="bar-spacer" />
       </header>
       <main className="page">
         <AllergenEditor />

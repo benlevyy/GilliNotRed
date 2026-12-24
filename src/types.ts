@@ -21,6 +21,14 @@ export interface Product {
   ingredients: string[];
   /** Free-form traits ("waterproof", "black") used to rank similar products. */
   tags: string[];
+  /** Where the ingredient list came from, e.g. "Open Beauty Facts" or "Google AI search". Empty when typed in. */
+  source?: string;
+  sourceUrl?: string;
+  /** How sure the lookup was that the ingredients belong to this exact product. */
+  confidence?: 'high' | 'medium' | 'low';
+  imageUrl?: string;
+  /** When safe alternatives were last searched for online. */
+  altSearchedAt?: number;
   updatedAt?: number;
 }
 
