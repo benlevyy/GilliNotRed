@@ -18,9 +18,22 @@ An iPhone-first web app for living with a contact allergy. List the chemicals yo
 | `catalog/settings` | `categories[]` |
 | `users/{uid}` | `allergens[]` (private to each person) |
 
-Sign-in is email and password (Firebase Auth). New accounts get a verification email, and the rules only allow verified emails listed in `firestore.rules`. Firestore keeps a copy on the device, so the app opens offline.
+Sign-in is email and password (Firebase Auth). New accounts get a verification email, and the rules only allow the Firebase user IDs listed in `firestore.rules`. Firestore keeps a copy on the device, so the app opens offline.
 
 ## Run
+
+Create `.env.local` (not committed) with the Firebase web config from the Firebase console (Project settings > Your apps):
+
+```sh
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=gillinotred.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=gillinotred
+VITE_FIREBASE_STORAGE_BUCKET=gillinotred.firebasestorage.app
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+```
+
+The API key is restricted in Google Cloud to the app's sites (gillinotred.web.app, gillinotred.firebaseapp.com, localhost:5173 and the Mac's LAN address for `dev:phone`). Add a referrer there if you serve the app from somewhere new.
 
 ```sh
 npm install

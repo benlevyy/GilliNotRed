@@ -2,14 +2,11 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Accounts allowed to use the app, by Firebase Auth user ID or verified email.
-    // Add a user ID or email here to share the product database.
+    // Accounts allowed to use the app, by Firebase Auth user ID
+    // (Firebase console > Authentication > Users). Add an ID here to share the product database.
     function allowed() {
-      return request.auth != null && (
-        request.auth.uid in ['1cEoFEwKXTQCLa1orEOjr1ly4Yj2'] // owner
-        || (request.auth.token.email_verified == true
-            && request.auth.token.email in ['owner'])
-      );
+      return request.auth != null
+        && request.auth.uid in ['1cEoFEwKXTQCLa1orEOjr1ly4Yj2'];
     }
 
     match /products/{productId} {

@@ -1,11 +1,11 @@
-// Firebase web config for the "gillinotred" Google Cloud project.
-// These values identify the project to the browser; they are not secrets.
-// Access is controlled by Firebase Auth and firestore.rules.
+// Firebase web config, read from .env.local at build time (see .env.example).
+// The API key is restricted in Google Cloud to this app's sites and Firebase APIs;
+// data access is controlled by Firebase Auth and firestore.rules.
 export const firebaseConfig = {
-  apiKey: 'REDACTED_API_KEY',
-  authDomain: 'gillinotred.firebaseapp.com',
-  projectId: 'gillinotred',
-  storageBucket: 'gillinotred.firebasestorage.app',
-  messagingSenderId: '2501511443',
-  appId: '1:2501511443:web:ffd4ab1632d37e2021b2e6',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
